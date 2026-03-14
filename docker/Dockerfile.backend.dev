@@ -1,0 +1,19 @@
+# Development backend — mounts ./backend/src as a volume for hot-reload.
+# Does NOT produce a production image; use Dockerfile.backend for that.
+FROM node:20-alpine
+
+RUN apk add --no-cache dumb-init
+
+WORKDIR /app
+
+# Install all deps (including devDeps for tsx)
+COPY package.json package-lock.json* ./
+RUN npm install
+
+# Source is volume-mounted at runtime, so only a stub copy here
+COPY . .
+
+EXPOSE 3001
+
+ENTRYPOINT ["/usr/bin/dumb-init", "--"]
+CMD ["npm", "run", "dev"]

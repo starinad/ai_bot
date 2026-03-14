@@ -1,0 +1,41 @@
+# ─── Stage 1: Build ───────────────────────────────────────────────────────────
+FROM node:20-alpine AS builder
+
+WORKDIR /app
+
+# Install dependencies first (layer-cached until package files change)
+COPY package.json package-lock.json* ./
+RUN npm ci
+
+# Copy source and compile TypeScript
+COPY . .
+RUN npm run build
+
+# Prune dev dependencies so only prod deps remain
+RUN npm prune --omit=dev
+
+
+# ─── Stage 2: Runtime ─────────────────────────────────────────────────────────
+FROM node:20-alpine AS runtime
+
+# Install dumb-init for proper PID 1 / signal handling
+RUN apk add --no-cache dumb-init
+
+# Run as non-root user
+USER node
+
+WORKDIR /app
+
+# Copy production artifacts from builder
+COPY --chown=node:node --from=builder /app/dist        ./dist
+COPY --chown=node:node --from=builder /app/node_modules ./node_modules
+COPY --chown=node:node --from=builder /app/package.json ./
+
+EXPOSE 3001
+
+# Health check — hits the /api/health endpoint
+HEALTHCHECK --interval=30s --timeout=10s --start-period=30s --retries=3 \
+  CMD wget -qO- http://localhost:3001/api/health || exit 1
+
+ENTRYPOINT ["/usr/bin/dumb-init", "--"]
+CMD ["node", "dist/main.js"]

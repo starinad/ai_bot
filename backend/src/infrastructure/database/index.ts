@@ -1,0 +1,16 @@
+export { DatabaseClient }                          from './DatabaseClient.js';
+export type { TransactionClient }                  from './DatabaseClient.js';
+export { MigrationRunner }                         from './MigrationRunner.js';
+export { PersistenceService }                      from './PersistenceService.js';
+export type { PortfolioStats }                     from './PersistenceService.js';
+export { TradeRepository }                         from './repositories/TradeRepository.js';
+export type { TradeFilter }                        from './repositories/TradeRepository.js';
+export { PositionRepository }                      from './repositories/PositionRepository.js';
+export type { PositionFilter }                     from './repositories/PositionRepository.js';
+export { SignalRepository }                        from './repositories/SignalRepository.js';
+export { BacktestRepository }                      from './repositories/BacktestRepository.js';
+export type { BacktestSummary }                    from './repositories/BacktestRepository.js';
+export { PerformanceRepository }                   from './repositories/PerformanceRepository.js';
+export type { DailyPerformance }                   from './repositories/PerformanceRepository.js';
+export { LogRepository, DatabaseTransport }        from './repositories/LogRepository.js';
+export type { LogEntry, LogFilter }                from './repositories/LogRepository.js';

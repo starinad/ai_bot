@@ -1,0 +1,93 @@
+# ─── Development stack ────────────────────────────────────────────────────────
+# Provides hot-reload for backend (tsx watch) and frontend (Vite HMR).
+# Source code is volume-mounted so changes take effect without rebuilds.
+#
+# Usage:
+#   docker compose -f docker-compose.dev.yml up
+#   docker compose -f docker-compose.dev.yml up --build   # rebuild dev images
+#   docker compose -f docker-compose.dev.yml down
+
+services:
+
+  # ── TimescaleDB ──────────────────────────────────────────────────────────────
+  timescaledb:
+    image: timescale/timescaledb:latest-pg15
+    container_name: trading_timescaledb_dev
+    environment:
+      POSTGRES_USER:     trader
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB:       trading_platform
+    ports:
+      - "5432:5432"
+    volumes:
+      - timescale_data_dev:/var/lib/postgresql/data
+      - ./backend/src/infrastructure/database/migrations:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test:     ["CMD-SHELL", "pg_isready -U trader -d trading_platform"]
+      interval: 10s
+      timeout:  5s
+      retries:  10
+
+  # ── Redis ────────────────────────────────────────────────────────────────────
+  redis:
+    image: redis:7-alpine
+    container_name: trading_redis_dev
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data_dev:/data
+    command: redis-server --appendonly yes
+    healthcheck:
+      test:     ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout:  5s
+      retries:  5
+
+  # ── Backend (hot-reload via tsx watch) ───────────────────────────────────────
+  backend:
+    build:
+      context:    ./backend
+      dockerfile: ../docker/Dockerfile.backend.dev
+    container_name: trading_backend_dev
+    env_file: .env
+    environment:
+      NODE_ENV:     development
+      LOG_FORMAT:   pretty
+      DATABASE_URL: postgresql://trader:password@timescaledb:5432/trading_platform
+      REDIS_URL:    redis://redis:6379
+    ports:
+      - "3001:3001"
+    volumes:
+      # Mount source for live reload
+      - ./backend/src:/app/src:ro
+      # Isolate container node_modules from host
+      - backend_node_modules:/app/node_modules
+    depends_on:
+      timescaledb:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  # ── Frontend (Vite dev server with HMR) ──────────────────────────────────────
+  frontend:
+    build:
+      context:    ./frontend
+      dockerfile: ../docker/Dockerfile.frontend.dev
+    container_name: trading_frontend_dev
+    environment:
+      VITE_API_URL: http://localhost:3001
+    ports:
+      - "5173:5173"
+    volumes:
+      # Mount source for HMR
+      - ./frontend/src:/app/src:ro
+      - ./frontend/public:/app/public:ro
+      - frontend_node_modules:/app/node_modules
+    depends_on:
+      - backend
+
+volumes:
+  timescale_data_dev:
+  redis_data_dev:
+  backend_node_modules:
+  frontend_node_modules:

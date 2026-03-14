@@ -1,0 +1,17 @@
+# Development frontend — runs Vite dev server with HMR.
+# Does NOT produce a production image; use Dockerfile.frontend for that.
+FROM node:20-alpine
+
+WORKDIR /app
+
+# Install all deps
+COPY package.json package-lock.json* ./
+RUN npm install
+
+# Source is volume-mounted at runtime
+COPY . .
+
+EXPOSE 5173
+
+# --host exposes Vite on 0.0.0.0 so the container port is reachable
+CMD ["npm", "run", "dev", "--", "--host"]

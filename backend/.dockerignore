@@ -1,0 +1,16 @@
+node_modules
+dist
+.env
+.env.*
+*.log
+coverage
+.nyc_output
+.git
+.gitignore
+*.md
+__tests__
+*.test.ts
+*.spec.ts
+.eslintrc*
+jest.config*
+tsconfig*.json
